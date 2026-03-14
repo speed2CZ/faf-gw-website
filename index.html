@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galactic War — FAForever</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --uef:   #4fc3f7;
+      --cybran:#e53935;
+      --aeon:  #69f0ae;
+      --seraphim:#ffd54f;
+      --bg:    #03040a;
+      --surface: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.08);
+      --glow-blue: 0 0 30px rgba(79,195,247,0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: #d0d8e8;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 400;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ─── STAR FIELD ─── */
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── GRID OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(79,195,247,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79,195,247,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 3rem;
+      background: linear-gradient(to bottom, rgba(3,4,10,0.95), transparent);
+      backdrop-filter: blur(4px);
+    }
+
+    .nav-logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: 1.1rem;
+      letter-spacing: 0.2em;
+      color: var(--uef);
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .nav-logo span { color: #fff; }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: #9ab0c8;
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+      font-weight: 600;
+    }
+    .nav-links a:hover { color: var(--uef); }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 2rem 4rem;
+      overflow: hidden;
+    }
+
+    .hero-bg-glow {
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(79,195,247,0.07) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: 1px solid rgba(79,195,247,0.3);
+      padding: 0.35rem 1rem;
+      border-radius: 2px;
+      font-size: 0.72rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--uef);
+      margin-bottom: 2rem;
+      animation: fadeUp 0.8s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--uef);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--uef);
+      animation: pulse-dot 2s infinite;
+    }
+
+    h1 {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(3rem, 9vw, 7.5rem);
+      line-height: 0.95;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+    h1 .line1 { display: block; color: #fff; }
+    h1 .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--uef), #a8d8ff, var(--uef));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      background-size: 200%;
+      animation: shimmer 4s linear infinite, fadeUp 0.8s 0.1s ease both;
+    }
+
+    .hero-sub {
+      max-width: 580px;
+      margin: 2rem auto 0;
+      font-size: 1.15rem;
+      color: #a0b4cc;
+      font-weight: 300;
+      line-height: 1.8;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 3rem;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 1rem 2.2rem;
+      cursor: pointer;
+      text-decoration: none;
+      clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--uef);
+      color: #01080f;
+      border: none;
+    }
+    .btn-primary:hover {
+      background: #fff;
+      box-shadow: var(--glow-blue);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #8899aa;
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      color: var(--uef);
+      border-color: rgba(79,195,247,0.4);
+    }
+
+    /* ─── SERVER STATUS ─── */
+    .status-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      margin-top: 3rem;
+      animation: fadeUp 0.8s 0.4s ease both;
+    }
+    .status-widget {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      border: 1px solid var(--border);
+      padding: 0.75rem 2rem;
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .status-indicator { display: flex; align-items: center; gap: 0.5rem; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-dot.online { background: var(--aeon); box-shadow: 0 0 10px var(--aeon); animation: pulse-dot 2s infinite; }
+    .status-dot.offline { background: #666; }
+    .status-dot.checking { background: var(--seraphim); box-shadow: 0 0 10px var(--seraphim); animation: pulse-dot 1s infinite; }
+    .status-label { color: rgb(164, 164, 203); }
+    .status-value { font-weight: 600; font-family: 'Orbitron', monospace; font-size: 0.7rem; }
+    .status-value.online { color: var(--aeon); }
+    .status-value.offline { color: #888; }
+    .status-value.checking { color: var(--seraphim); }
+    .status-divider { width: 1px; height: 20px; background: var(--border); }
+
+    /* ─── SCROLL INDICATOR ─── */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: #4a6070;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      animation: fadeUp 1s 0.8s ease both;
+    }
+    .scroll-hint-arrow {
+      width: 1px; height: 40px;
+      background: linear-gradient(to bottom, #4a6070, transparent);
+      animation: scroll-arrow 2s infinite;
+    }
+
+    /* ─── SECTIONS & DIVIDERS ─── */
+    .section-divider {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 0 3rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .section-divider::before, .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border), transparent);
+    }
+    .section-divider span {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: #4a6070;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    section {
+      position: relative;
+      z-index: 2;
+      padding: 6rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .section-eyebrow {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--uef);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+      font-weight: 900;
+      color: #fff;
+      text-transform: uppercase;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+    }
+    .section-body { color: #8fa8c0; font-size: 1.05rem; line-height: 1.8; max-width: 540px; }
+
+    /* ─── FEATURES GRID ─── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-top: 4rem;
+    }
+    .feature-card { background: var(--bg); padding: 2.5rem; transition: background 0.2s; }
+    .feature-card:hover { background: rgba(79,195,247,0.03); }
+    .feature-icon { width: 44px; height: 44px; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: center; }
+    .feature-icon svg { width: 100%; height: 100%; }
+    .feature-title { font-family: 'Orbitron', monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; margin-bottom: 0.75rem; }
+    .feature-desc { font-size: 0.92rem; color: #7a9ab8; line-height: 1.7; }
+
+    /* ─── FACTIONS ─── */
+    .factions-section { padding-top: 0; }
+    .factions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      margin-top: 4rem;
+    }
+    .faction-card { padding: 2rem 1.5rem; background: var(--bg); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; transition: background 0.2s; cursor: default; }
+    .faction-card:hover { background: rgba(255,255,255,0.02); }
+    .faction-emblem { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', monospace; font-weight: 900; font-size: 1.3rem; }
+    
+    .faction-emblem.uef      { background: rgba(79,195,247,0.12); color: var(--uef); box-shadow: 0 0 20px rgba(79,195,247,0.15); }
+    .faction-emblem.cybran   { background: rgba(229,57,53,0.12); color: var(--cybran); box-shadow: 0 0 20px rgba(229,57,53,0.15); }
+    .faction-emblem.aeon     { background: rgba(105,240,174,0.12); color: var(--aeon); box-shadow: 0 0 20px rgba(105,240,174,0.15); }
+    .faction-emblem.seraphim { background: rgba(255,213,79,0.12); color: var(--seraphim); box-shadow: 0 0 20px rgba(255,213,79,0.15); }
+    
+    .faction-name { font-family: 'Orbitron', monospace; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; }
+    .faction-name.uef      { color: var(--uef); }
+    .faction-name.cybran   { color: var(--cybran); }
+    .faction-name.aeon     { color: var(--aeon); }
+    .faction-name.seraphim { color: var(--seraphim); }
+    .faction-desc { font-size: 0.82rem; color: #7a9ab8; line-height: 1.6; }
+
+    /* ─── HOW IT WORKS ─── */
+    .steps { display: flex; flex-direction: column; margin-top: 4rem; border-left: 1px solid var(--border); }
+    .step { display: grid; grid-template-columns: 80px 1fr; gap: 2rem; padding: 2rem 2rem 2rem 0; position: relative; }
+    .step::before {
+      content: '';
+      position: absolute;
+      left: -5px; top: 2.5rem;
+      width: 9px; height: 9px;
+      background: var(--uef);
+      border-radius: 50%;
+      box-shadow: 0 0 12px var(--uef);
+    }
+    .step-num { font-family: 'Orbitron', monospace; font-size: 2rem; font-weight: 900; color: rgba(79, 194, 247, 0.337); line-height: 1; padding-left: 2rem; align-self: start; }
+    .step-content h3 { font-family: 'Orbitron', monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #d8e8f8; margin-bottom: 0.5rem; }
+    .step-content p { font-size: 0.92rem; color: #7a9ab8; line-height: 1.7; }
+
+    /* ─── DOWNLOAD SECTION ─── */
+    .download-section { position: relative; z-index: 2; padding: 0 2rem 8rem; }
+    .download-card {
+      max-width: 1100px; margin: 0 auto;
+      border: 1px solid rgba(79,195,247,0.2);
+      background: linear-gradient(135deg, rgba(79,195,247,0.04), transparent 50%, rgba(79,195,247,0.02));
+      padding: 4rem; display: grid; grid-template-columns: 1fr auto; gap: 3rem; align-items: center;
+      position: relative; overflow: hidden;
+    }
+    .download-card::before {
+      content: ''; position: absolute; top: -1px; left: -1px; right: -1px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--uef), transparent);
+    }
+    .download-card::after {
+      content: 'GW'; position: absolute; right: 4rem; top: 50%; transform: translateY(-50%);
+      font-family: 'Orbitron', monospace; font-size: 12rem; font-weight: 900; color: rgba(79,195,247,0.03);
+      line-height: 1; pointer-events: none; user-select: none;
+    }
+    .download-title { font-family: 'Orbitron', monospace; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 900; text-transform: uppercase; color: #fff; margin-bottom: 1rem; }
+    .download-desc { color: #7a9ab8; font-size: 1rem; line-height: 1.7; max-width: 500px; }
+    .download-actions { display: flex; flex-direction: column; gap: 1rem; position: relative; z-index: 1; flex-shrink: 0; }
+
+    /* ─── FOOTER ─── */
+    footer { position: relative; z-index: 2; border-top: 1px solid var(--border); padding: 2rem 3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .footer-logo { font-family: 'Orbitron', monospace; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.2em; color: #4a6070; text-transform: uppercase; }
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a { color: #4a6070; text-decoration: none; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--uef); }
+    .footer-copy { color: #4a6070; font-size: 0.85rem; letter-spacing: 0.08em; }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @keyframes shimmer { 0% { background-position: 0% } 100% { background-position: 200% } }
+    @keyframes scroll-arrow { 0%,100% { opacity: 0.3; transform: scaleY(1); } 50% { opacity: 1; transform: scaleY(1.2); } }
+
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+    .corner-tl, .corner-br { position: absolute; width: 20px; height: 20px; pointer-events: none; }
+    .corner-tl { top: 0; left: 0; border-top: 1px solid var(--uef); border-left: 1px solid var(--uef); }
+    .corner-br { bottom: 0; right: 0; border-bottom: 1px solid var(--uef); border-right: 1px solid var(--uef); }
+
+    /* ─── MOBILE RESPONSIVENESS (NEW) ─── */
+    @media (max-width: 768px) {
+      nav { flex-direction: column; padding: 1.5rem; gap: 1rem; }
+      .nav-links { gap: 1rem; flex-wrap: wrap; justify-content: center; }
+      .hero { padding-top: 11rem; } /* Account for taller stacked nav */
+      .status-widget { padding: 0.75rem 1rem; gap: 0.75rem; flex-wrap: wrap; justify-content: center; text-align: center; }
+      
+      .factions-grid { grid-template-columns: repeat(2, 1fr); }
+      .section-divider { padding: 0 1.5rem; }
+      section { padding: 4rem 1.5rem; }
+      
+      .step { grid-template-columns: 50px 1fr; gap: 1.5rem; padding: 1.5rem 0; }
+      .step-num { font-size: 1.5rem; padding-left: 0.5rem; }
+      .step::before { top: 1.85rem; left: -4px; width: 8px; height: 8px; }
+      
+      .download-card { grid-template-columns: 1fr; padding: 2.5rem 1.5rem; text-align: center; }
+      .download-card::after { display: none; }
+      .download-desc { margin: 0 auto; }
+      
+      footer { flex-direction: column; text-align: center; padding: 2rem 1.5rem; }
+      .footer-links { justify-content: center; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<nav>
+  <a class="nav-logo" href="#"><span>FAF</span> · GALACTIC WAR</a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#factions">Factions</a></li>
+    <li><a href="#howto">How to Play</a></li>
+    <li><a href="#download">Download</a></li>
+  </ul>
+</nav>
+
+<div class="hero">
+  <div class="hero-bg-glow"></div>
+
+  <div class="hero-badge">FAForever Meta-Strategy Game · Season 2026</div>
+
+  <h1>
+    <span class="line1">Galactic</span>
+    <span class="line2">War</span>
+  </h1>
+
+  <p class="hero-sub">
+    A persistent MMO meta-game built on top of Supreme Commander: Forged Alliance.
+    Pick your faction, fight across the galaxy, and conquer the stars — one planet at a time.
+  </p>
+
+  <div class="hero-cta">
+    <a href="#download" class="btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-6 2h12v2H6z"/></svg>
+      Download Client
+    </a>
+    <a href="#features" class="btn-secondary">Learn More</a>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-widget">
+      <div class="status-indicator">
+        <div class="status-dot checking" id="status-dot"></div>
+        <span class="status-label">Server</span>
+      </div>
+      <div class="status-divider"></div>
+      <span class="status-value checking" id="status-value">Checking...</span>
+      <div class="status-divider"></div>
+      <span class="status-label" style="font-size:0.75rem;" id="status-detail">— players online</span>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-hint-arrow"></div>
+  </div>
+</div>
+
+<div class="section-divider"><span>// Core Systems</span></div>
+
+<section id="features">
+  <p class="section-eyebrow reveal">What is Galactic War</p>
+  <h2 class="section-title reveal">Strategy meets<br>persistence</h2>
+  <p class="section-body reveal">
+    Galactic War wraps the classic Supreme Commander: Forged Alliance experience in a persistent
+    galaxy-wide campaign. Every match you play matters — territories are won and lost, and
+    your commander's fate is permanent.
+  </p>
+
+  <div class="features-grid">
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/>
+          <line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+        </svg>
+      </div>
+      <div class="feature-title">Persistent Galaxy</div>
+      <div class="feature-desc">Fight across a living galaxy map. Every planet your faction controls is a strategic asset — defend it with purchased fortifications that persist between battles.</div>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e53935" stroke-width="1.5">
+          <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/>
+        </svg>
+      </div>
+      <div class="feature-title">Avatar Death is Permanent</div>
+      <div class="feature-desc">When your ACU dies, so does your avatar. All ranks and credits are lost. Every match carries real weight — fight smart, or use the Recall command to evacuate in time.</div>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#69f0ae" stroke-width="1.5">
+          <rect x="3" y="8" width="18" height="12" rx="2"/>
+          <path d="M7 8V6a5 5 0 0110 0v2"/>
+          <circle cx="12" cy="14" r="2"/>
+        </svg>
+      </div>
+      <div class="feature-title">Ranks & Reinforcements</div>
+      <div class="feature-desc">Earn credits, rank up, and unlock higher-tier unit reinforcements. Air-drop T2 or T3 units directly to your position mid-battle to turn the tide of war.</div>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffd54f" stroke-width="1.5">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+        </svg>
+      </div>
+      <div class="feature-title">Faction Loyalty</div>
+      <div class="feature-desc">Choose once. Fight together. Your entire team shares the same faction — UEF, Cybran, Aeon, or Seraphim — for the full season. Coordination is everything.</div>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="1.5">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <div class="feature-title">Real-time Planet Map</div>
+      <div class="feature-desc">Watch the galaxy shift as battles resolve. The galaxy editor lets you see contested planets, supply lines, and faction territory in real time.</div>
+    </div>
+
+    <div class="feature-card reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e53935" stroke-width="1.5">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="feature-title">Planet Defenses</div>
+      <div class="feature-desc">Spend credits to fortify planets your faction holds. AA, Point Defenses, and TMDs greet attackers from the very start — making conquest costly.</div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"><span>// Choose Your Side</span></div>
+
+<section id="factions" class="factions-section">
+  <p class="section-eyebrow reveal">The Four Powers</p>
+  <h2 class="section-title reveal">Choose your faction.<br>Fight to the end.</h2>
+  <p class="section-body reveal">
+    Your faction choice is locked for the entire season. Every kill, every planet, every credit —
+    goes toward your side's total dominance of the galaxy.
+  </p>
+
+  <div class="factions-grid">
+    <div class="faction-card reveal">
+      <div class="faction-emblem uef">U</div>
+      <div class="faction-name uef">UEF</div>
+      <div class="faction-desc">United Earth Federation. Humanity's last military empire — brute force, heavy armor, and raw firepower.</div>
+    </div>
+    <div class="faction-card reveal">
+      <div class="faction-emblem cybran">C</div>
+      <div class="faction-name cybran">Cybran</div>
+      <div class="faction-desc">Liberation through technology. Stealth, deception, and asymmetric warfare define the Cybran Nation.</div>
+    </div>
+    <div class="faction-card reveal">
+      <div class="faction-emblem aeon">A</div>
+      <div class="faction-name aeon">Aeon</div>
+      <div class="faction-desc">The Illuminate pursue harmony through superior energy weapons and philosophical purity.</div>
+    </div>
+    <div class="faction-card reveal">
+      <div class="faction-emblem seraphim">S</div>
+      <div class="faction-name seraphim">Seraphim</div>
+      <div class="faction-desc">Ancient. Alien. Inevitable. The Seraphim possess technology beyond human comprehension.</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span>// Getting Started</span></div>
+
+<section id="howto">
+  <p class="section-eyebrow reveal">Deployment Protocol</p>
+  <h2 class="section-title reveal">How to join<br>the war</h2>
+
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h3>Download the GW Client</h3>
+        <p>Grab the Galactic War client below. It's a standalone FAF-compatible client built to communicate with the GW server — includes the galaxy editor and match setup system.</p>
+      </div>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h3>Log in with your FAF account</h3>
+        <p>The client uses your existing FAForever login. No separate registration needed — your FAF identity is your gateway to the war.</p>
+      </div>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <h3>Pick your faction</h3>
+        <p>Choose UEF, Cybran, Aeon, or Seraphim. This decision is final for the season — your avatar, your credits, your rank are all tied to this faction.</p>
+      </div>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <h3>Fight for the galaxy</h3>
+        <p>Queue for battles on contested planets, use your reinforcements wisely, protect your ACU — and don't die. The galaxy is watching every move.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="download-section" id="download">
+  <div class="download-card reveal">
+    <div class="corner-tl"></div>
+    <div class="corner-br"></div>
+    <div>
+      <p class="section-eyebrow" style="margin-bottom:0.75rem;">Ready to Deploy</p>
+      <h2 class="download-title">Download the<br>Galactic War Client</h2>
+      <p class="download-desc">
+        The GW client handles galaxy navigation, faction management, planet battles, and real-time
+        server communication via WebSocket. Requires Supreme Commander: Forged Alliance and a FAF account.
+      </p>
+    </div>
+    <div class="download-actions">
+      <a href="https://github.com/speed2CZ/faf-gw-client" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l-6-6h4V4h4v6h4l-6 6zm-6 2h12v2H6z"/></svg>
+        Download Client
+      </a>
+      <a href="https://forum.faforever.com/topic/8994/galactic-war-2025" target="_blank" class="btn-secondary">View Forum Post</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">FAF · Galactic War</div>
+  <div class="footer-links">
+    <a href="https://forum.faforever.com" target="_blank">Forum</a>
+    <a href="https://github.com/FAForever" target="_blank">GitHub</a>
+    <a href="https://discord.gg/mXahVSKGVb" target="_blank">Discord</a>
+  </div>
+  <div class="footer-copy">Built for FAForever · Supreme Commander: Forged Alliance</div>
+</footer>
+
+<script>
+   /* ── STAR FIELD ── */
+  (function() {
+    const canvas = document.getElementById('stars-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let stars = [];
+    const NUM_STARS = 320;
+    let W, H;
+
+    function resize() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      buildStars();
+    }
+
+    function buildStars() {
+      stars = Array.from({length: NUM_STARS}, () => {
+        const r = Math.random();
+        return {
+          x: Math.random() * W,
+          y: Math.random() * H,
+          radius: r < 0.7 ? Math.random() * 0.6 + 0.2
+                : r < 0.92 ? Math.random() * 0.8 + 0.6
+                : Math.random() * 0.6 + 1.1,
+          baseAlpha: Math.random() * 0.55 + 0.25,
+          twinkle: Math.random() < 0.3,
+          speed:   Math.random() * 0.00035 + 0.00015,
+          phase:   Math.random() * Math.PI * 2,
+          hue: Math.random() < 0.15 ? (Math.random() < 0.5 ? 200 : 220) : 210,
+        };
+      });
+    }
+
+    let lastT = 0;
+    function draw(t) {
+      // Draw directly to the main canvas
+      ctx.clearRect(0, 0, W, H);
+
+      for (const s of stars) {
+        let a = s.baseAlpha;
+        if (s.twinkle) {
+          a = s.baseAlpha * (0.75 + 0.25 * Math.sin(t * s.speed + s.phase));
+        }
+
+        const x = s.x | 0;
+        const y = s.y | 0;
+
+        ctx.beginPath();
+        ctx.arc(x, y, s.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${s.hue},60%,92%,${a})`;
+        
+        // Fast glow using shadowBlur instead of recreating radial gradients every frame
+        if (s.radius > 1.0) {
+          ctx.shadowBlur = s.radius * 3;
+          ctx.shadowColor = `hsla(${s.hue},60%,90%,${a})`;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+        
+        ctx.fill();
+      }
+      
+      // Reset shadow to prevent bleeding
+      ctx.shadowBlur = 0;
+
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(draw);
+  })();
+
+  /* ── SCROLL REVEAL ── */
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        e.target.style.transitionDelay = (i * 0.05) + 's';
+        e.target.classList.add('visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => io.observe(el));
+
+  /* ── SERVER STATUS ── */
+  (function checkStatus() {
+    const dot   = document.getElementById('status-dot');
+    const value = document.getElementById('status-value');
+    const detail = document.getElementById('status-detail');
+    const STATUS_ENDPOINT = 'https://api.galactic-war.spidarna.com/status';
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch(STATUS_ENDPOINT, { signal: AbortSignal.timeout(4000) });
+        if (!res.ok) throw new Error('non-ok');
+        const data = await res.json();
+        setStatus(data.online ? 'online' : 'offline', data.players ?? null);
+      } catch {
+        setStatus('offline', null);
+      }
+    }
+
+    function setStatus(state, players) {
+      ['online','offline','checking'].forEach(c => {
+        dot.classList.remove(c);
+        value.classList.remove(c);
+      });
+      dot.classList.add(state);
+      value.classList.add(state);
+
+      if (state === 'online') {
+        value.textContent = 'Online';
+        if (players === null) {
+          detail.textContent = '— commanders active';
+        } else if (players === 1) {
+          detail.textContent = `${players} commander active`;
+        } else {
+          detail.textContent = `${players} commanders active`;
+        }
+      } else if (state === 'offline') {
+        value.textContent = 'Offline';
+        detail.textContent = 'Server unreachable';
+      } else {
+        value.textContent = 'Checking...';
+        detail.textContent = '— players online';
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 30000); // re-check every 30 s
+  })();
+</script>
+</body>
+</html>
